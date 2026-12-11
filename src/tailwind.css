@@ -1,0 +1,4 @@
+/* ไฟล์ต้นฉบับสำหรับ build: npm run build:css → assets/tailwind.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
