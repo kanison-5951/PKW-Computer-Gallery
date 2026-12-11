@@ -1,0 +1,12 @@
+{
+  "name": "pkw-computer-gallery",
+  "private": true,
+  "description": "PKW Computer Project Gallery",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/tailwind.css -o ./assets/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/tailwind.css -o ./assets/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}
