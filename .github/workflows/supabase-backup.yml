@@ -1,0 +1,60 @@
+# สำรองข้อมูล Supabase ทุกสัปดาห์ เก็บเป็น Artifact ของ GitHub Actions ไว้ 90 วัน
+# และบันทึก backups/status.json ลง repo ทุกครั้ง เพื่อให้ repo มีความเคลื่อนไหว
+# (GitHub จะปิด workflow แบบตั้งเวลาเองถ้า repo ไม่มีความเคลื่อนไหว 60 วัน ซึ่งจะทำให้ keep-alive หยุดไปด้วย)
+# ต้องตั้ง repository secrets: SUPABASE_URL และ SUPABASE_ANON_KEY (ดู README)
+name: Supabase backup
+
+on:
+  schedule:
+    # ทุกวันอาทิตย์ 03:00 เวลาไทย (20:00 UTC วันเสาร์)
+    - cron: "0 20 * * 6"
+  workflow_dispatch: # กดรันเองได้จากแท็บ Actions
+
+permissions:
+  contents: write # สำหรับ commit backups/status.json
+
+concurrency:
+  group: supabase-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Export data and covers
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          echo "STAMP=$(TZ=Asia/Bangkok date +%Y-%m-%d)" >> "$GITHUB_ENV"
+          node scripts/backup-supabase.mjs backup-out
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ env.STAMP }}-run${{ github.run_number }}
+          path: backup-out/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Record backup status in repo
+        run: |
+          mkdir -p backups
+          cp backup-out/status.json backups/status.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backups/status.json
+          if git diff --cached --quiet; then
+            echo "ไม่มีการเปลี่ยนแปลง"
+            exit 0
+          fi
+          git commit -m "chore: Supabase backup ${STAMP}"
+          git pull --rebase
+          git push
