@@ -4,8 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PKW Computer Project Gallery | โรงเรียนภูเก็ตวิทยาลัย</title>
-<!-- Tailwind CSS for styling -->
-<script src="https://cdn.tailwindcss.com"></script>
+<meta name="description" content="รวมผลงานคอมพิวเตอร์ของนักเรียนโรงเรียนภูเก็ตวิทยาลัย ทั้งเว็บไซต์ เกม แอปพลิเคชัน AI และโครงงาน พร้อม Digital Portfolio ของนักเรียนแต่ละคน">
+<meta name="theme-color" content="#1e3a8a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💻</text></svg>">
+
+<!-- Open Graph / LINE / Facebook: ภาพและข้อความเมื่อแชร์ลิงก์ -->
+<!-- og:url และ og:image ต้องเป็น URL เต็ม: เปลี่ยน https://SITE-URL/ เป็นที่อยู่เว็บจริง -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PKW Computer Gallery">
+<meta property="og:locale" content="th_TH">
+<meta property="og:title" content="PKW Computer Project Gallery | โรงเรียนภูเก็ตวิทยาลัย">
+<meta property="og:description" content="รวมผลงานคอมพิวเตอร์ของนักเรียนโรงเรียนภูเก็ตวิทยาลัย พร้อม Digital Portfolio ของนักเรียนแต่ละคน">
+<meta property="og:url" content="https://SITE-URL/">
+<meta property="og:image" content="https://SITE-URL/coverpage.jpg">
+<meta property="og:image:alt" content="PKW Computer Project Gallery">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Tailwind CSS (build แล้ว): แก้คลาสใน index.html แล้วต้อง build ใหม่ ดู README หัวข้อ Tailwind -->
+<link rel="stylesheet" href="assets/tailwind.css">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <!-- Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -34,7 +49,7 @@
           </div>
         </div>
         
-        <div class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600">
+        <div class="hidden lg:flex items-center space-x-6 text-sm font-medium text-slate-600 whitespace-nowrap">
           <button onclick="navigateTo('home')" class="hover:text-blue-600 transition">หน้าแรก</button>
           <button onclick="navigateTo('projects')" class="hover:text-blue-600 transition">ผลงานทั้งหมด</button>
           <button onclick="navigateTo('subjects')" class="hover:text-blue-600 transition">รายวิชา</button>
@@ -43,11 +58,27 @@
           <button onclick="navigateTo('about')" class="hover:text-blue-600 transition">เกี่ยวกับครู</button>
         </div>
 
-        <div class="flex items-center space-x-2">
-          <button onclick="openAdminModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5">
-            <span>👨‍🏫</span> <span>สำหรับครู</span>
+        <div class="flex items-center gap-2">
+          <button onclick="openAdminModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+            <span>👨‍🏫</span> <span class="hidden sm:inline">สำหรับครู</span><span class="sm:hidden">ครู</span>
+          </button>
+          <button id="mobileMenuBtn" onclick="toggleMobileMenu()" class="lg:hiddenw-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="mobileMenu">
+            <svg id="mobileMenuIconOpen" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <svg id="mobileMenuIconClose" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- เมนูบนมือถือ -->
+    <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 bg-white">
+      <div class="max-w-7xl mx-auto px-4 py-2 grid grid-cols-2 sm:grid-cols-3 gap-1 text-sm font-medium text-slate-700">
+        <button onclick="navigateTo('home')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100">🏠 หน้าแรก</button>
+        <button onclick="navigateTo('projects')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100">🖼️ ผลงานทั้งหมด</button>
+        <button onclick="navigateTo('subjects')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100">📚 รายวิชา</button>
+        <button onclick="navigateTo('students')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100">👨‍🎓 นักเรียน</button>
+        <button onclick="navigateTo('years')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100">📅 ปีการศึกษา</button>
+        <button onclick="navigateTo('about')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100">👩‍🏫 เกี่ยวกับครู</button>
       </div>
     </div>
   </nav>
@@ -142,6 +173,12 @@
         <select id="filterYearSelect" onchange="applyFilters()" class="text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
           <option value="">ทุกปีการศึกษา</option>
         </select>
+
+        <select id="sortSelect" onchange="applyFilters()" aria-label="เรียงลำดับ" class="text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="latest">🕒 ล่าสุด</option>
+          <option value="likes">❤️ ถูกใจมากที่สุด</option>
+          <option value="views">👁️ เข้าชมมากที่สุด</option>
+        </select>
       </div>
 
       <div class="flex items-center gap-2 text-xs text-slate-500">
@@ -158,9 +195,14 @@
         <div class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Digital Student Portfolio</div>
         <h3 id="studentPortfolioName" class="text-xl font-bold text-slate-900">👨‍🎓 ผลงานนักเรียน</h3>
       </div>
-      <button onclick="resetFilters()" class="text-xs bg-white border border-blue-300 text-blue-700 px-3 py-1.5 rounded-lg hover:bg-blue-100">
-        ดูผลงานทั้งหมด
-      </button>
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button onclick="copyStudentLink()" class="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700">
+          🔗 คัดลอกลิงก์พอร์ตโฟลิโอ
+        </button>
+        <button onclick="resetFilters()" class="text-xs bg-white border border-blue-300 text-blue-700 px-3 py-1.5 rounded-lg hover:bg-blue-100">
+          ดูผลงานทั้งหมด
+        </button>
+      </div>
     </div>
 
     <!-- Gallery Grid -->
@@ -331,6 +373,7 @@
                 <label class="block font-semibold text-slate-700 mb-1">รายวิชาและรหัสวิชา *</label>
                 <select id="formSubject" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white">
                 </select>
+                <p id="formSubjectHint" class="text-xs text-amber-700 mt-1"></p>
               </div>
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">ปีการศึกษา *</label>
@@ -443,6 +486,19 @@
     </div>
   </div>
 
+  <!-- Modal: ค้นหานักเรียน (Digital Portfolio) -->
+  <div id="studentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if (event.target === this) closeModal('studentModal')">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-100 relative">
+      <div class="p-5 pb-3 border-b border-slate-100">
+        <button onclick="closeModal('studentModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold w-8 h-8 rounded-full flex items-center justify-center bg-slate-100" aria-label="ปิด">✕</button>
+        <h3 class="text-lg font-bold text-slate-900 mb-1">👨‍🎓 Digital Portfolio นักเรียน</h3>
+        <p class="text-xs text-slate-500 mb-3">พิมพ์ชื่อเพื่อค้นหา แล้วเลือกนักเรียนเพื่อดูผลงานทั้งหมด</p>
+        <input type="search" id="studentSearchInput" oninput="renderStudentList()" placeholder="ค้นหาชื่อนักเรียน..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <ul id="studentList" class="overflow-y-auto p-2 flex-1 text-sm"></ul>
+    </div>
+  </div>
+
   <!-- Confirmation Modal -->
   <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
@@ -484,14 +540,19 @@
     };
 
     // แปลงแถวจากฐานข้อมูล (snake_case) เป็นรูปแบบที่หน้าเว็บใช้ (camelCase)
+    // ชื่อรายวิชาใช้จากตาราง subjects (ผ่าน subject_id) ก่อน ถ้าไม่มีใช้ข้อความที่เก็บไว้ในผลงาน
     function mapProjectRow(r) {
+      const s = r.subjects;
       return {
         id: r.id,
         title: r.title || '',
         students: r.students || '',
         room: r.room || '',
-        subject: r.subject || '',
-        subjectCode: r.subject_code || '',
+        subjectId: r.subject_id != null ? String(r.subject_id) : '',
+        subject: s ? `${s.code} - ${s.name}` : (r.subject || ''),
+        subjectCode: s ? s.code : (r.subject_code || ''),
+        views: r.view_count || 0,
+        likes: r.like_count || 0,
         year: r.year || '',
         category: r.category || '',
         description: r.description || '',
@@ -508,7 +569,8 @@
         title: p.title,
         students: p.students,
         room: p.room || null,
-        subject: p.subject || null,
+        subject_id: p.subjectId ? Number(p.subjectId) : null,
+        subject: p.subject || null,       // ข้อความสำรอง กรณีรายวิชาถูกลบภายหลัง
         subject_code: p.subjectCode || null,
         year: p.year ? String(p.year) : null,
         category: p.category || null,
@@ -522,10 +584,16 @@
     }
 
     async function loadFromSupabase() {
-      const [subjectsRes, projectsRes] = await Promise.all([
+      const loadProjects = (select) => sb.from('projects').select(select).order('created_at', { ascending: false });
+      let [subjectsRes, projectsRes] = await Promise.all([
         sb.from('subjects').select('id, code, name').order('code'),
-        sb.from('projects').select('*').order('created_at', { ascending: false })
+        loadProjects('*, subjects(code, name)')
       ]);
+      // ฐานข้อมูลที่ยังไม่ได้รันส่วน v2 ของ schema.sql (ยังไม่มี subject_id) ให้โหลดแบบเดิมไปก่อน
+      if (projectsRes.error && /relationship|subject_id|schema cache/i.test(projectsRes.error.message || '')) {
+        console.warn('ยังไม่ได้รัน schema v2 (subject_id):', projectsRes.error.message);
+        projectsRes = await loadProjects('*');
+      }
       if (subjectsRes.error) throw subjectsRes.error;
       if (projectsRes.error) throw projectsRes.error;
       return {
@@ -536,10 +604,10 @@
 
     // โหลดข้อมูลจาก Supabase พร้อม browser cache แบบสั้น ๆ
     // ถ้ามีข้อมูลเก่า จะวาดหน้าเว็บทันที แล้วค่อยตรวจข้อมูลใหม่เบื้องหลัง
-    const BROWSER_CACHE_KEY = 'pkw_gallery_cache_v3';
+    const BROWSER_CACHE_KEY = 'pkw_gallery_cache_v4';
     const BROWSER_CACHE_TTL = 60 * 1000; // 1 นาที
 
-    function applyGalleryData(data) {
+    function applyGalleryData(data, options = {}) {
       allProjects = data.projects || [];
       allSubjects = data.subjects || [];
       currentFilteredProjects = [...allProjects];
@@ -547,6 +615,92 @@
       updateYearDropdown();
       renderSubjectTable();
       filterData(); // คงตัวกรองที่ผู้ใช้เลือกไว้ แล้ววาดผลงานใหม่
+      handleInitialUrl(options.fresh === true);
+    }
+
+    // ===== ลิงก์แชร์: ?id=<ผลงาน> หรือ ?student=<ชื่อนักเรียน> =====
+    let initialUrlHandled = false;
+    let currentStudent = '';
+
+    function buildPageUrl(params = {}) {
+      const u = new URL(location.href);
+      u.search = '';
+      u.hash = '';
+      Object.entries(params).forEach(([k, v]) => { if (v) u.searchParams.set(k, v); });
+      return u.toString();
+    }
+
+    function setUrlParams(params = {}) {
+      try { history.replaceState(null, '', buildPageUrl(params)); } catch (e) { /* บางสภาพแวดล้อมไม่อนุญาต */ }
+    }
+
+    // เปิดผลงาน / พอร์ตโฟลิโอตามลิงก์ที่ได้รับมา (ทำครั้งเดียวตอนโหลดหน้า)
+    function handleInitialUrl(fresh) {
+      if (initialUrlHandled) return;
+      const params = new URLSearchParams(location.search);
+      const id = params.get('id');
+      const student = params.get('student');
+
+      if (id) {
+        if (allProjects.some(p => String(p.id) === id)) {
+          initialUrlHandled = true;
+          openDetailModal(id);
+        } else if (fresh) {
+          initialUrlHandled = true;
+          showToast('ไม่พบผลงานตามลิงก์ (อาจถูกลบไปแล้ว)', 'error');
+          setUrlParams({});
+        }
+        return;
+      }
+      if (student) {
+        if (fresh || allProjects.length) {
+          initialUrlHandled = true;
+          filterByStudent(student);
+        }
+        return;
+      }
+      initialUrlHandled = true;
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        // สำรองสำหรับเบราว์เซอร์ที่ไม่รองรับ Clipboard API
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        if (!ok) {
+          window.prompt('คัดลอกลิงก์นี้:', text);
+          return;
+        }
+      }
+      showToast('คัดลอกลิงก์แล้ว', 'success');
+    }
+
+    async function shareLink(url, title) {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: title, url: url });
+          return;
+        } catch (e) {
+          if (e.name === 'AbortError') return; // ผู้ใช้กดยกเลิก
+        }
+      }
+      copyText(url);
+    }
+
+    function projectShareUrl(id) { return buildPageUrl({ id: String(id) }); }
+    function studentShareUrl(name) { return buildPageUrl({ student: name }); }
+
+    function copyStudentLink() {
+      if (currentStudent) copyText(studentShareUrl(currentStudent));
     }
 
     function fetchData(options = {}) {
@@ -560,14 +714,14 @@
             applyGalleryData(cached.data);
           }
         } catch (e) {
-          localStorage.removeItem(BROWSER_CACHE_KEY);
+          try { localStorage.removeItem(BROWSER_CACHE_KEY); } catch (e2) { /* storage ถูกปิด */ }
         }
       }
 
       // 2) ดึงข้อมูลใหม่จาก Supabase แล้วอัปเดต cache
       return loadFromSupabase()
         .then(data => {
-          applyGalleryData(data);
+          applyGalleryData(data, { fresh: true });
 
           try {
             localStorage.setItem(BROWSER_CACHE_KEY, JSON.stringify({
@@ -582,7 +736,7 @@
         .catch(err => {
           // ถ้ามีข้อมูลจาก cache อยู่แล้ว ไม่ต้องรบกวนผู้ใช้ด้วย error toast
           if (!allProjects.length) {
-            showToast('ไม่สามารถเชื่อมต่อฐานข้อมูลได้', 'error');
+            showToast('ไม่สามารถเชื่อมต่อฐานข้อมูลได้: ' + errorMessage(err), 'error');
           }
           console.error('fetchData:', err);
         });
@@ -596,6 +750,10 @@
       if (/permission denied for (table|schema|sequence|function)/i.test(msg)) {
         return `ฐานข้อมูลยังไม่ได้ให้สิทธิ์แก่ API — รัน supabase/schema.sql อีกครั้งใน SQL Editor (${msg})`;
       }
+      // ฐานข้อมูลยังไม่มีคอลัมน์/ฟังก์ชันรุ่นใหม่ (subject_id, ยอดเข้าชม/ถูกใจ)
+      if (/(subject_id|view_count|like_count|increment_view|like_project)/i.test(msg) || /could not find the function/i.test(msg)) {
+        return `ฐานข้อมูลยังไม่ได้อัปเดต — รัน supabase/schema.sql อีกครั้งใน SQL Editor (${msg})`;
+      }
       // ติด RLS: บัญชีไม่อยู่ในตาราง admins หรือหมดอายุการล็อกอิน
       if (err.rls || /row-level security/i.test(msg)) {
         return 'ไม่มีสิทธิ์ทำรายการนี้ (บัญชีนี้ไม่ได้อยู่ในรายชื่อผู้ดูแล หรือการล็อกอินหมดอายุ)';
@@ -603,13 +761,67 @@
       return msg;
     }
 
+    // ===== ย่อรูปก่อนอัปโหลด =====
+    const COVER_MAX_WIDTH = 1200;
+    const COVER_MAX_HEIGHT = 1600;
+    const COVER_QUALITY = 0.82;
+    const COVER_KEEP_ORIGINAL_BYTES = 300 * 1024; // รูปเล็กกว่านี้และขนาดไม่เกิน ใช้ไฟล์เดิมได้เลย
+
+    function formatBytes(n) {
+      return n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+    }
+
+    function canvasToBlob(canvas, type, quality) {
+      return new Promise(resolve => canvas.toBlob(resolve, type, quality));
+    }
+
+    // ย่อให้กว้างไม่เกิน 1200px (สูงไม่เกิน 1600px) และบีบอัดเป็น WebP (ถ้าเบราว์เซอร์ไม่รองรับใช้ JPEG)
+    async function resizeImage(file) {
+      if (!/^image\//.test(file.type)) throw new Error('ไฟล์ที่เลือกไม่ใช่รูปภาพ');
+      const originalExt = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
+
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      } catch (e) {
+        throw new Error('เบราว์เซอร์อ่านไฟล์รูปนี้ไม่ได้ (เช่น HEIC) กรุณาใช้ไฟล์ JPG หรือ PNG');
+      }
+
+      const scale = Math.min(1, COVER_MAX_WIDTH / bitmap.width, COVER_MAX_HEIGHT / bitmap.height);
+      if (scale === 1 && originalExt && file.size <= COVER_KEEP_ORIGINAL_BYTES) {
+        bitmap.close();
+        return { blob: file, ext: originalExt };
+      }
+
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; // พื้นขาวแทนส่วนโปร่งใส (JPEG ไม่รองรับความโปร่งใส)
+      ctx.fillRect(0, 0, w, h);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      bitmap.close();
+
+      let blob = await canvasToBlob(canvas, 'image/webp', COVER_QUALITY);
+      if (!blob || blob.type !== 'image/webp') blob = await canvasToBlob(canvas, 'image/jpeg', COVER_QUALITY);
+      if (!blob) throw new Error('ย่อรูปไม่สำเร็จ');
+
+      // ไม่ได้ย่อขนาด และไฟล์ใหม่ใหญ่กว่าเดิม: ใช้ไฟล์เดิม
+      if (scale === 1 && originalExt && blob.size >= file.size) return { blob: file, ext: originalExt };
+      return { blob, ext: blob.type === 'image/webp' ? 'webp' : 'jpg' };
+    }
+
     // อัปโหลดรูปปกไปยัง Supabase Storage แล้วคืนค่า public URL
     async function uploadCover(file) {
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const { blob, ext } = await resizeImage(file);
+      console.info(`รูปปก: ${formatBytes(file.size)} → ${formatBytes(blob.size)}`);
       const path = `${new Date().getFullYear()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error } = await sb.storage.from(COVER_BUCKET).upload(path, file, {
+      const { error } = await sb.storage.from(COVER_BUCKET).upload(path, blob, {
         cacheControl: '31536000',
-        contentType: file.type || 'image/jpeg',
+        contentType: blob.type || 'image/jpeg',
         upsert: false
       });
       if (error) throw error;
@@ -759,6 +971,11 @@
               </p>
             </div>
 
+            <div class="flex items-center gap-3 text-xs text-slate-500 mb-3">
+              <span title="จำนวนการเข้าชม">👁️ <span data-views-for="${esc(p.id)}">${p.views}</span></span>
+              ${likeButtonHtml(p, 'card')}
+            </div>
+
             <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
               <button data-id="${esc(p.id)}" onclick="openDetailModal(this.dataset.id)" class="text-xs font-bold text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition flex-1 text-center">
                 ดูรายละเอียด
@@ -859,26 +1076,27 @@
       let filterHTML = '<option value="">ทุกรายวิชา</option>';
       let formHTML = '<option value="">-- เลือกรายวิชา --</option>';
 
+      // value เป็น id ของรายวิชา
       allSubjects.forEach(s => {
-        const str = esc(`${s.code} - ${s.name}`);
-        filterHTML += `<option value="${str}">${str}</option>`;
-        formHTML += `<option value="${str}">${str}</option>`;
+        const option = `<option value="${esc(s.id)}">${esc(`${s.code} - ${s.name}`)}</option>`;
+        filterHTML += option;
+        formHTML += option;
       });
 
       filterSelect.innerHTML = filterHTML;
-      filterSelect.value = prevFilter;
+      filterSelect.value = [...filterSelect.options].some(o => o.value === prevFilter) ? prevFilter : '';
       if (formSelect) {
         formSelect.innerHTML = formHTML;
-        setSelectValue(formSelect, prevForm);
+        formSelect.value = [...formSelect.options].some(o => o.value === prevForm) ? prevForm : '';
       }
     }
 
-    // ตั้งค่า select ถ้าไม่มีตัวเลือกนั้น (เช่นวิชาที่ถูกลบไปแล้ว) ให้เพิ่มตัวเลือกชั่วคราว
+    // ตั้งค่า select ถ้าไม่มีตัวเลือกนั้น (เช่นประเภทผลงานที่เลิกใช้แล้ว) ให้เพิ่มตัวเลือกชั่วคราว
     function setSelectValue(select, value) {
       if (value && ![...select.options].some(o => o.value === value)) {
         const opt = document.createElement('option');
         opt.value = value;
-        opt.textContent = value + ' (ไม่อยู่ในรายวิชาปัจจุบัน)';
+        opt.textContent = value + ' (ไม่อยู่ในรายการปัจจุบัน)';
         select.appendChild(opt);
       }
       select.value = value || '';
@@ -987,7 +1205,9 @@
       const s = allSubjects.find(x => String(x.id) === String(id));
       if (!s) return;
 
-      showConfirm('ยืนยันการลบรายวิชา', `คุณต้องการลบวิชา "${s.code} - ${s.name}" ใช่หรือไม่?`, '🗑️', () => {
+      const used = allProjects.filter(p => p.subjectId === String(s.id)).length;
+      const note = used ? ` มีผลงาน ${used} ชิ้นใช้วิชานี้อยู่ ผลงานจะยังแสดงชื่อวิชาเดิม แต่จะไม่อยู่ในตัวกรองรายวิชา` : '';
+      showConfirm('ยืนยันการลบรายวิชา', `คุณต้องการลบวิชา "${s.code} - ${s.name}" ใช่หรือไม่?${note}`, '🗑️', () => {
         sb.from('subjects').delete().eq('id', id).select()
           .then(({ data, error }) => {
             if (error || !data || !data.length) {
@@ -1040,63 +1260,139 @@
         ].join(' ').toLowerCase().includes(q);
 
         const matchCat = !cat || p.category === cat;
-        const matchSub = !sub || p.subject === sub;
+        const matchSub = !sub || p.subjectId === sub;
         const matchYr = !yr || String(p.year) === String(yr);
 
         return matchQuery && matchCat && matchSub && matchYr;
       });
+
+      // เรียงลำดับ (allProjects เรียงจากล่าสุดอยู่แล้ว; sort ของ JS คงลำดับเดิมเมื่อค่าเท่ากัน)
+      const sort = document.getElementById('sortSelect').value;
+      if (sort === 'likes') currentFilteredProjects.sort((a, b) => b.likes - a.likes);
+      else if (sort === 'views') currentFilteredProjects.sort((a, b) => b.views - a.views);
 
       currentPage = 1; // เมื่อกรองข้อมูลใหม่ ให้รีเซ็ตกลับไปหน้าแรก
       renderProjects();
     }
 
     function filterByStudent(studentName) {
-      const firstStudent = studentName.split(',')[0].trim();
+      const firstStudent = String(studentName || '').split(',')[0].trim();
+      if (!firstStudent) return;
+      currentStudent = firstStudent;
       document.getElementById('searchInput').value = firstStudent;
       document.getElementById('studentPortfolioHeader').classList.remove('hidden');
       document.getElementById('studentPortfolioName').textContent = `👨‍🎓 ผลงานทั้งหมดของ: ${firstStudent}`;
+      setUrlParams({ student: firstStudent });
       filterData();
       navigateTo('projects');
     }
 
     function resetFilters() {
+      currentStudent = '';
+      setUrlParams({});
+      document.getElementById('sortSelect').value = 'latest';
       document.getElementById('searchInput').value = '';
       document.getElementById('filterCategorySelect').value = '';
       document.getElementById('filterSubjectSelect').value = '';
       document.getElementById('filterYearSelect').value = '';
       document.getElementById('studentPortfolioHeader').classList.add('hidden');
-      currentFilteredProjects = [...allProjects];
-      currentPage = 1;
-      renderProjects();
+      filterData();
     }
 
     function navigateTo(sectionId) {
+      closeMobileMenu();
       if (sectionId === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
       else if (sectionId === 'projects') document.getElementById('projects-section').scrollIntoView({ behavior: 'smooth' });
       else if (sectionId === 'subjects') {
         document.getElementById('projects-section').scrollIntoView({ behavior: 'smooth' });
-        document.getElementById('filterSubjectSelect').focus();
+        document.getElementById('filterSubjectSelect').focus({ preventScroll: true });
       } else if (sectionId === 'students') {
-        const student = prompt("กรอกชื่อนักเรียนที่ต้องการค้นหา Digital Portfolio:");
-        if (student) filterByStudent(student);
-      } else if (sectionId === 'years') document.getElementById('projects-section').scrollIntoView({ behavior: 'smooth' });
+        openStudentModal();
+      } else if (sectionId === 'years') {
+        document.getElementById('projects-section').scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('filterYearSelect').focus({ preventScroll: true });
+      }
       else if (sectionId === 'about') document.getElementById('about-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ===== เมนูบนมือถือ =====
+    function setMobileMenu(open) {
+      document.getElementById('mobileMenu').classList.toggle('hidden', !open);
+      document.getElementById('mobileMenuIconOpen').classList.toggle('hidden', open);
+      document.getElementById('mobileMenuIconClose').classList.toggle('hidden', !open);
+      const btn = document.getElementById('mobileMenuBtn');
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? 'ปิดเมนู' : 'เปิดเมนู');
+    }
+    function toggleMobileMenu() {
+      setMobileMenu(document.getElementById('mobileMenu').classList.contains('hidden'));
+    }
+    function closeMobileMenu() { setMobileMenu(false); }
+
+    // ===== หน้าต่างค้นหานักเรียน =====
+    // รวมรายชื่อนักเรียนทั้งหมดจากผลงาน (ชื่อคั่นด้วยจุลภาค) พร้อมจำนวนผลงาน
+    function collectStudents() {
+      const counts = new Map();
+      allProjects.forEach(p => {
+        new Set(String(p.students || '').split(',').map(n => n.trim()).filter(n => n && n !== '-'))
+          .forEach(n => counts.set(n, (counts.get(n) || 0) + 1));
+      });
+      return [...counts.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'th'));
+    }
+
+    function renderStudentList() {
+      const q = document.getElementById('studentSearchInput').value.toLowerCase().trim();
+      const list = document.getElementById('studentList');
+      const students = collectStudents().filter(s => !q || s.name.toLowerCase().includes(q));
+
+      if (!students.length) {
+        list.innerHTML = `<li class="p-4 text-center text-slate-400 text-xs">${allProjects.length ? 'ไม่พบชื่อนักเรียนที่ค้นหา' : 'ยังไม่มีข้อมูลผลงาน'}</li>`;
+        return;
+      }
+      list.innerHTML = students.map(s => `
+        <li>
+          <button data-student="${esc(s.name)}" onclick="closeModal('studentModal'); filterByStudent(this.dataset.student)"
+            class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg hover:bg-blue-50 text-left transition">
+            <span class="font-medium text-slate-800">${esc(s.name)}</span>
+            <span class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap">${s.count} ผลงาน</span>
+          </button>
+        </li>`).join('');
+    }
+
+    function openStudentModal() {
+      const input = document.getElementById('studentSearchInput');
+      input.value = '';
+      renderStudentList();
+      document.getElementById('studentModal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
     }
 
     function openDetailModal(id) {
       const p = allProjects.find(x => String(x.id) === String(id));
       if (!p) return;
+      const shareUrl = projectShareUrl(p.id);
 
       document.getElementById('modalDetailContent').innerHTML = `
-        <div class="mb-4">
+        <div class="mb-4 pr-8">
           <span class="inline-block bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full mb-2">${esc(p.category || 'ผลงาน')}</span>
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900">${esc(p.title)}</h2>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span title="จำนวนการเข้าชม">👁️ <span data-views-for="${esc(p.id)}">${p.views}</span> ครั้ง</span>
+            ${likeButtonHtml(p, 'modal')}
+            <span class="flex-grow"></span>
+            <button data-url="${esc(shareUrl)}" onclick="copyText(this.dataset.url)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1 rounded-lg transition">🔗 คัดลอกลิงก์</button>
+            ${navigator.share ? `<button data-url="${esc(shareUrl)}" data-title="${esc(p.title)}" onclick="shareLink(this.dataset.url, this.dataset.title)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1 rounded-lg transition">📤 แชร์</button>` : ''}
+          </div>
         </div>
         <div class="mb-4 rounded-xl overflow-hidden bg-slate-100 max-h-64 flex items-center justify-center">
           <img src="${safeImg(p.cover)}" alt="${esc(p.title)}" class="w-full object-cover" ${IMG_FALLBACK}>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm bg-slate-50 p-3.5 rounded-xl mb-4 border border-slate-200/60">
-          <div><strong>👨‍🎓 นักเรียน:</strong> ${esc(p.students)}</div>
+          <div><strong>👨‍🎓 นักเรียน:</strong> ${p.students.split(',').map(n => n.trim()).filter(Boolean).map(n =>
+            `<button data-student="${esc(n)}" onclick="closeModal('detailModal'); filterByStudent(this.dataset.student)" class="text-blue-700 hover:underline" title="ดูผลงานทั้งหมดของ ${esc(n)}">${esc(n)}</button>`
+          ).join(', ')}</div>
           <div><strong>🏫 ห้องเรียน:</strong> ${esc(p.room || '-')}</div>
           <div><strong>📚 รายวิชา:</strong> <span class="text-blue-700 font-semibold">${esc(p.subject || '-')}</span></div>
           <div><strong>📅 ปีการศึกษา:</strong> ${esc(p.year || '-')}</div>
@@ -1120,10 +1416,95 @@
         </div>
       `;
       document.getElementById('detailModal').classList.remove('hidden');
+      setUrlParams({ id: String(p.id) });
+      recordView(p);
+    }
+
+    // ===== ยอดเข้าชม / ถูกใจ =====
+    // นับการเข้าชมครั้งเดียวต่อผลงานต่อการเปิดเว็บ (session) และจำการกดถูกใจไว้ในเบราว์เซอร์
+    const VIEWED_KEY = 'pkw_viewed';
+    const LIKED_KEY = 'pkw_liked';
+
+    // storageName: 'localStorage' หรือ 'sessionStorage' (บางเบราว์เซอร์ปิดไว้ แค่อ้างถึงก็ error)
+    function readIdSet(storageName, key) {
+      try { return new Set(JSON.parse(window[storageName].getItem(key) || '[]').map(String)); } catch (e) { return new Set(); }
+    }
+    function writeIdSet(storageName, key, set) {
+      try { window[storageName].setItem(key, JSON.stringify([...set])); } catch (e) { /* storage เต็มหรือถูกปิด */ }
+    }
+    function isLiked(id) { return readIdSet('localStorage', LIKED_KEY).has(String(id)); }
+
+    function likeButtonHtml(p, size) {
+      const liked = isLiked(p.id);
+      const pad = size === 'modal' ? 'px-2.5 py-1' : 'px-2 py-1';
+      return `<button data-id="${esc(p.id)}" data-like-for="${esc(p.id)}" onclick="event.stopPropagation(); toggleLike(this.dataset.id)"
+        class="${pad} rounded-lg font-semibold transition flex items-center gap-1 ${liked ? 'bg-pink-50 text-pink-600 hover:bg-pink-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
+        title="${liked ? 'ยกเลิกถูกใจ' : 'ถูกใจผลงานนี้'}" aria-pressed="${liked}">
+        <span>${liked ? '❤️' : '🤍'}</span><span data-likes-for="${esc(p.id)}">${p.likes}</span></button>`;
+    }
+
+    // อัปเดตตัวเลขบนการ์ดและในหน้ารายละเอียดโดยไม่ต้องวาดหน้าใหม่
+    function refreshCounts(p) {
+      document.querySelectorAll(`[data-views-for="${CSS.escape(String(p.id))}"]`).forEach(el => { el.textContent = p.views; });
+      document.querySelectorAll(`[data-like-for="${CSS.escape(String(p.id))}"]`).forEach(btn => {
+        const size = btn.closest('#modalDetailContent') ? 'modal' : 'card';
+        btn.outerHTML = likeButtonHtml(p, size);
+      });
+    }
+
+    async function recordView(p) {
+      const viewed = readIdSet('sessionStorage', VIEWED_KEY);
+      if (viewed.has(String(p.id)) || !sb) return;
+      viewed.add(String(p.id));
+      writeIdSet('sessionStorage', VIEWED_KEY, viewed);
+      const { data, error } = await sb.rpc('increment_view', { p_id: Number(p.id) });
+      if (error) { console.warn('increment_view:', error.message); return; }
+      if (typeof data === 'number') { p.views = data; refreshCounts(p); }
+    }
+
+    let likeBusy = false;
+    async function toggleLike(id) {
+      const p = allProjects.find(x => String(x.id) === String(id));
+      if (!p || likeBusy || !sb) return;
+      likeBusy = true;
+      const liked = readIdSet('localStorage', LIKED_KEY);
+      const wasLiked = liked.has(String(p.id));
+      const before = p.likes;
+
+      // แสดงผลทันที แล้วค่อยบันทึก
+      wasLiked ? liked.delete(String(p.id)) : liked.add(String(p.id));
+      writeIdSet('localStorage', LIKED_KEY, liked);
+      p.likes = Math.max(0, before + (wasLiked ? -1 : 1));
+      refreshCounts(p);
+
+      const { data, error } = await sb.rpc('like_project', { p_id: Number(p.id), p_delta: wasLiked ? -1 : 1 });
+      likeBusy = false;
+      if (error) {
+        wasLiked ? liked.add(String(p.id)) : liked.delete(String(p.id));
+        writeIdSet('localStorage', LIKED_KEY, liked);
+        p.likes = before;
+        refreshCounts(p);
+        showToast('บันทึกการถูกใจไม่สำเร็จ: ' + errorMessage(error), 'error');
+        return;
+      }
+      if (typeof data === 'number') { p.likes = data; refreshCounts(p); }
     }
 
     function openAdminModal() { document.getElementById('adminModal').classList.remove('hidden'); }
-    function closeModal(modalId) { document.getElementById(modalId).classList.add('hidden'); }
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+      // ปิดหน้ารายละเอียด: เอา ?id= ออกจาก URL (คง ?student= ถ้ากำลังดูพอร์ตโฟลิโอ)
+      if (modalId === 'detailModal') setUrlParams(currentStudent ? { student: currentStudent } : {});
+    }
+
+    // ปิดหน้าต่างด้วยปุ่ม Esc
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      ['detailModal', 'studentModal'].forEach(id => {
+        if (!document.getElementById(id).classList.contains('hidden')) closeModal(id);
+      });
+      closeMobileMenu();
+    });
 
     function switchAdminTab(tabName) {
       const tabs = { addProject: 'tabAddProject', manageSubjects: 'tabManageSubjects', import: 'tabImport' };
@@ -1232,13 +1613,25 @@
         }
         log(`✔ เพิ่มรายวิชาใหม่ ${newSubjects.length} รายการ (ข้าม ${oldSubjects.length - newSubjects.length})`);
 
+        // แผนที่ รหัสวิชา → id เพื่อผูกผลงานกับรายวิชา
+        const { data: subjectRows, error: subjErr } = await sb.from('subjects').select('id, code');
+        if (subjErr) throw subjErr;
+        const subjectIdByCode = new Map(subjectRows.map(s => [String(s.code).trim(), String(s.id)]));
+        const codeOf = p => String(p.subjectCode || String(p.subject || '').split(' - ')[0] || '').trim();
+
         // ผลงาน: ข้ามรายการที่ชื่อ + ลิงก์ผลงานซ้ำ, เก็บลำดับเดิมโดยเพิ่มจากเก่าไปใหม่
         const key = p => `${String(p.title).trim()}|${String(p.projectUrl || '').trim()}`;
         const existingKeys = new Set(current.projects.map(key));
         const newProjects = oldProjects.filter(p => p.title && !existingKeys.has(key(p)));
         const baseTime = Date.now() - newProjects.length * 1000;
         const rows = newProjects.slice().reverse().map((p, i) => ({
-          ...toProjectRow({ ...p, projectUrl: p.projectUrl || '-', students: p.students || '-' }),
+          ...toProjectRow({
+            ...p,
+            subjectId: subjectIdByCode.get(codeOf(p)) || '',
+            subjectCode: codeOf(p),
+            projectUrl: p.projectUrl || '-',
+            students: p.students || '-'
+          }),
           created_at: new Date(baseTime + i * 1000).toISOString()
         }));
         for (let i = 0; i < rows.length; i += 100) {
@@ -1264,12 +1657,8 @@
       const previewImg = document.getElementById('coverPreviewImg');
       
       if (file) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          previewImg.src = e.target.result;
-          previewContainer.classList.remove('hidden');
-        }
-        reader.readAsDataURL(file);
+        if (previewImg.src.startsWith('blob:')) URL.revokeObjectURL(previewImg.src);
+        showCoverPreview(URL.createObjectURL(file), `ไฟล์ ${formatBytes(file.size)} • ระบบจะย่อให้อัตโนมัติก่อนอัปโหลด`);
       } else {
         // ไม่ได้เลือกไฟล์ใหม่: ถ้ากำลังแก้ไข ให้แสดงรูปปกเดิม
         const editing = getEditingProject();
@@ -1303,7 +1692,11 @@
       document.getElementById('formTitle').value = p.title;
       document.getElementById('formStudents').value = p.students;
       document.getElementById('formRoom').value = p.room;
-      setSelectValue(document.getElementById('formSubject'), p.subject);
+      // ผลงานเก่าที่ยังไม่ได้ผูกกับรายวิชา (หรือรายวิชาถูกลบ) จะให้ครูเลือกรายวิชาใหม่
+      const formSubject = document.getElementById('formSubject');
+      formSubject.value = [...formSubject.options].some(o => o.value === p.subjectId) ? p.subjectId : '';
+      document.getElementById('formSubjectHint').textContent =
+        formSubject.value ? '' : `เดิม: ${p.subject || '-'} (กรุณาเลือกรายวิชาจากรายการ)`;
       document.getElementById('formYear').value = p.year;
       setSelectValue(document.getElementById('formCategory'), p.category);
       document.getElementById('formDescription').value = p.description;
@@ -1327,6 +1720,7 @@
       document.getElementById('addProjectForm').reset();
       document.getElementById('editProjectId').value = '';
       document.getElementById('formYear').value = currentAcademicYear();
+      document.getElementById('formSubjectHint').textContent = '';
       document.getElementById('coverPreviewContainer').classList.add('hidden');
       document.getElementById('editProjectBanner').classList.add('hidden');
       document.getElementById('tabAddProjectBtn').textContent = '➕ เพิ่มผลงานนักเรียน';
@@ -1382,15 +1776,16 @@
         }
       }
 
-      const subjectVal = document.getElementById('formSubject').value;
-      const subjectCode = subjectVal ? subjectVal.split('-')[0].trim() : '';
+      const subjectId = document.getElementById('formSubject').value;
+      const subjectObj = allSubjects.find(s => String(s.id) === subjectId);
 
       const formData = {
         title: document.getElementById('formTitle').value.trim(),
         students: document.getElementById('formStudents').value.trim(),
         room: document.getElementById('formRoom').value.trim(),
-        subject: subjectVal,
-        subjectCode: subjectCode,
+        subjectId: subjectId,
+        subject: subjectObj ? `${subjectObj.code} - ${subjectObj.name}` : '',
+        subjectCode: subjectObj ? subjectObj.code : '',
         year: document.getElementById('formYear').value.trim(),
         category: document.getElementById('formCategory').value,
         description: document.getElementById('formDescription').value.trim(),
