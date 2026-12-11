@@ -343,6 +343,18 @@
             </button>
             <pre id="importLog" class="hidden mt-3 text-xs bg-white border rounded-lg p-3 max-h-48 overflow-y-auto whitespace-pre-wrap"></pre>
           </div>
+
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+            <h4 class="font-bold text-slate-900 text-sm mb-2">🚀 ย้ายรูปปกเก่าไปเก็บใน Storage (ทำให้เว็บโหลดเร็วขึ้น)</h4>
+            <p class="text-xs text-slate-600 mb-3">
+              ผลงานจากระบบเดิมเก็บรูปปกเป็นข้อความ base64 ในฐานข้อมูล ทำให้ทุกครั้งที่เปิดเว็บต้องโหลดข้อมูลหลายสิบ MB
+              ปุ่มนี้จะย่อรูปแล้วย้ายไปเก็บใน Supabase Storage และเก็บแค่ลิงก์ไว้ในฐานข้อมูล ทำซ้ำได้ (ทำเฉพาะรูปที่ยังไม่ได้ย้าย)
+            </p>
+            <button id="migrateCoversBtn" onclick="migrateBase64Covers()" class="px-4 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow transition">
+              เริ่มย้ายรูปปก
+            </button>
+            <pre id="migrateCoversLog" class="hidden mt-3 text-xs bg-white border rounded-lg p-3 max-h-48 overflow-y-auto whitespace-pre-wrap"></pre>
+          </div>
         </div>
 
         <div id="tabAddProject" class="space-y-4 text-sm">
@@ -812,6 +824,20 @@
       // ไม่ได้ย่อขนาด และไฟล์ใหม่ใหญ่กว่าเดิม: ใช้ไฟล์เดิม
       if (scale === 1 && originalExt && blob.size >= file.size) return { blob: file, ext: originalExt };
       return { blob, ext: blob.type === 'image/webp' ? 'webp' : 'jpg' };
+    }
+
+    // แปลงรูป base64 (data:image/...;base64,...) จากระบบเดิมเป็นไฟล์
+    function dataUrlToFile(dataUrl, name) {
+      const comma = dataUrl.indexOf(',');
+      const mime = (dataUrl.slice(0, comma).match(/^data:([^;,]+)/) || [])[1] || 'image/jpeg';
+      const bin = atob(dataUrl.slice(comma + 1).replace(/\s/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new File([bytes], name, { type: mime });
+    }
+
+    function isDataImage(url) {
+      return /^data:image\//i.test(String(url || '').trim());
     }
 
     // อัปโหลดรูปปกไปยัง Supabase Storage แล้วคืนค่า public URL
@@ -1623,6 +1649,18 @@
         const key = p => `${String(p.title).trim()}|${String(p.projectUrl || '').trim()}`;
         const existingKeys = new Set(current.projects.map(key));
         const newProjects = oldProjects.filter(p => p.title && !existingKeys.has(key(p)));
+
+        // รูปปก base64 จากระบบเดิม: ย่อแล้วอัปโหลดไป Storage (ไม่เก็บ base64 ในฐานข้อมูล เพราะทำให้เว็บโหลดช้ามาก)
+        for (const [i, p] of newProjects.entries()) {
+          if (!isDataImage(p.cover)) continue;
+          try {
+            p.cover = await uploadCover(dataUrlToFile(p.cover, `legacy-${i}`));
+            log(`  อัปโหลดรูปปก: ${p.title}`);
+          } catch (e) {
+            p.cover = '';
+            log(`  ✘ อัปโหลดรูปปกไม่สำเร็จ (${p.title}): ${errorMessage(e)}`);
+          }
+        }
         const baseTime = Date.now() - newProjects.length * 1000;
         const rows = newProjects.slice().reverse().map((p, i) => ({
           ...toProjectRow({
@@ -1646,6 +1684,58 @@
       } catch (e) {
         log('✘ ผิดพลาด: ' + errorMessage(e));
         showToast('นำเข้าข้อมูลไม่สำเร็จ: ' + errorMessage(e), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ย้ายรูปปก base64 ในฐานข้อมูลไปเก็บใน Storage (ทำทีละผลงาน เพื่อไม่ต้องโหลดทุกรูปพร้อมกัน)
+    async function migrateBase64Covers() {
+      const btn = document.getElementById('migrateCoversBtn');
+      const logEl = document.getElementById('migrateCoversLog');
+      const log = (msg) => { logEl.classList.remove('hidden'); logEl.textContent += msg + '\n'; logEl.scrollTop = logEl.scrollHeight; };
+      logEl.textContent = '';
+      btn.disabled = true;
+
+      let done = 0, failed = 0, savedBytes = 0;
+      try {
+        const { data: targets, error } = await sb.from('projects').select('id, title').like('cover', 'data:%').order('id');
+        if (error) throw error;
+        if (!targets.length) {
+          log('✔ ไม่มีรูปปกแบบ base64 เหลืออยู่แล้ว');
+          return;
+        }
+        log(`พบรูปปกที่ต้องย้าย ${targets.length} รายการ`);
+
+        for (const [i, t] of targets.entries()) {
+          const label = `[${i + 1}/${targets.length}] ${t.title}`;
+          try {
+            const { data: row, error: rowErr } = await sb.from('projects').select('cover').eq('id', t.id).single();
+            if (rowErr) throw rowErr;
+            if (!isDataImage(row.cover)) { log(`${label}: ข้าม (ไม่ใช่ base64 แล้ว)`); continue; }
+
+            const file = dataUrlToFile(row.cover, `cover-${t.id}`);
+            const url = await uploadCover(file);
+            const { data: upd, error: updErr } = await sb.from('projects').update({ cover: url }).eq('id', t.id).select('id');
+            if (updErr || !upd || !upd.length) {
+              const path = coverPathFromUrl(url);
+              if (path) await sb.storage.from(COVER_BUCKET).remove([path]);
+              throw updErr || { rls: true };
+            }
+            savedBytes += row.cover.length;
+            done++;
+            log(`${label}: ✔ ${formatBytes(row.cover.length)} → ย้ายแล้ว`);
+          } catch (e) {
+            failed++;
+            log(`${label}: ✘ ${errorMessage(e)}`);
+          }
+        }
+        log(`เสร็จสิ้น: ย้ายสำเร็จ ${done} รายการ, ไม่สำเร็จ ${failed} รายการ (ข้อมูลที่ต้องโหลดลดลงประมาณ ${formatBytes(savedBytes)})`);
+        showToast(failed ? `ย้ายรูปปกสำเร็จ ${done} รายการ ไม่สำเร็จ ${failed} รายการ` : 'ย้ายรูปปกเรียบร้อยแล้ว', failed ? 'error' : 'success');
+        if (done) fetchData({ forceRefresh: true });
+      } catch (e) {
+        log('✘ ผิดพลาด: ' + errorMessage(e));
+        showToast('ย้ายรูปปกไม่สำเร็จ: ' + errorMessage(e), 'error');
       } finally {
         btn.disabled = false;
       }
