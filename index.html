@@ -7,6 +7,9 @@
 <!-- Tailwind CSS for styling -->
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 <style>
   body { font-family: 'Sarabun', sans-serif; background-color: #f8fafc; }
   .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%); }
@@ -138,9 +141,6 @@
 
         <select id="filterYearSelect" onchange="applyFilters()" class="text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
           <option value="">ทุกปีการศึกษา</option>
-          <option value="2569">2569</option>
-          <option value="2568">2568</option>
-          <option value="2567">2567</option>
         </select>
       </div>
 
@@ -252,11 +252,12 @@
         <div class="text-center mb-6">
           <div class="text-4xl mb-2">🔐</div>
           <h3 class="text-xl font-bold text-slate-900">เข้าสู่ระบบสำหรับครู</h3>
-          <p class="text-xs text-slate-500">กรอกรหัสผ่านเพื่อจัดการผลงานและจัดการรายวิชา</p>
+          <p class="text-xs text-slate-500">กรอกอีเมลและรหัสผ่านเพื่อจัดการผลงานและจัดการรายวิชา</p>
         </div>
         <div class="max-w-xs mx-auto space-y-4">
-          <input type="password" id="adminPassword" placeholder="กรอกรหัสผ่านครู..." class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-          <button onclick="verifyAdminLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition text-sm">
+          <input type="email" id="adminEmail" placeholder="อีเมลครู..." autocomplete="username" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="password" id="adminPassword" placeholder="กรอกรหัสผ่านครู..." autocomplete="current-password" onkeydown="if(event.key==='Enter') verifyAdminLogin()" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <button id="loginBtn" onclick="verifyAdminLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition text-sm">
             เข้าสู่ระบบ
           </button>
         </div>
@@ -283,10 +284,36 @@
           <button id="tabManageSubjectsBtn" onclick="switchAdminTab('manageSubjects')" class="tab-btn pb-2 font-medium text-slate-600 transition">
             📚 จัดการรายวิชาและรหัสวิชา
           </button>
+          <button id="tabImportBtn" onclick="switchAdminTab('import')" class="tab-btn pb-2 font-medium text-slate-600 transition">
+            📥 นำเข้าข้อมูลเดิม
+          </button>
+        </div>
+
+        <div id="tabImport" class="hidden space-y-4 text-sm">
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <h4 class="font-bold text-slate-900 text-sm mb-2">📥 นำเข้าข้อมูลจาก Google Sheets (ระบบเดิม)</h4>
+            <p class="text-xs text-slate-600 mb-3">
+              ดึงรายวิชาและผลงานทั้งหมดจาก Google Apps Script เดิมมาบันทึกลง Supabase
+              รายการที่มีอยู่แล้ว (รหัสวิชาซ้ำ หรือชื่อผลงาน + ลิงก์ผลงานซ้ำ) จะถูกข้าม จึงกดซ้ำได้อย่างปลอดภัย
+            </p>
+            <button id="importBtn" onclick="importLegacyData()" class="px-4 py-2 text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg shadow transition">
+              เริ่มนำเข้าข้อมูล
+            </button>
+            <pre id="importLog" class="hidden mt-3 text-xs bg-white border rounded-lg p-3 max-h-48 overflow-y-auto whitespace-pre-wrap"></pre>
+          </div>
         </div>
 
         <div id="tabAddProject" class="space-y-4 text-sm">
+          <div id="editProjectBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="text-xs text-amber-800">
+              <span class="font-bold">✏️ กำลังแก้ไขผลงาน:</span> <span id="editProjectTitle"></span>
+            </div>
+            <button type="button" onclick="resetProjectForm()" class="text-xs bg-white border border-amber-300 text-amber-800 px-3 py-1 rounded-lg hover:bg-amber-100 whitespace-nowrap">
+              ยกเลิกการแก้ไข
+            </button>
+          </div>
           <form id="addProjectForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
+            <input type="hidden" id="editProjectId" value="">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">ชื่อผลงาน *</label>
@@ -307,7 +334,7 @@
               </div>
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">ปีการศึกษา *</label>
-                <input type="text" id="formYear" required value="2569" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                <input type="text" id="formYear" required inputmode="numeric" pattern="25[0-9]{2}" title="ปี พ.ศ. 4 หลัก เช่น 2569" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
               </div>
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">ประเภทผลงาน *</label>
@@ -335,7 +362,7 @@
                 <input type="file" id="formCoverFile" accept="image/*" onchange="previewCoverImage(event)" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white text-slate-700 focus:ring-2 focus:ring-blue-500 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                 <div id="coverPreviewContainer" class="hidden mt-2 border rounded-lg p-1 bg-slate-50 flex items-center gap-2">
                   <img id="coverPreviewImg" src="" alt="Cover Preview" class="w-16 h-12 object-cover rounded">
-                  <span class="text-xs text-slate-500">ตัวอย่างรูปปก</span>
+                  <span id="coverPreviewLabel" class="text-xs text-slate-500">ตัวอย่างรูปปก</span>
                 </div>
               </div>
               <div>
@@ -358,7 +385,7 @@
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-3">
-              <button type="button" onclick="closeModal('adminModal')" class="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+              <button type="button" onclick="resetProjectForm(); closeModal('adminModal')" class="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50">ยกเลิก</button>
               <button type="submit" id="submitBtn" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow transition">
                 💾 บันทึกและเผยแพร่
               </button>
@@ -430,34 +457,96 @@
   </div>
 
   <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbym6EQUCilB2h-MkhMxeP1o_xcTCZFQ8i5SN7pWUJXlrd5WDLCs4PzcuPY5yjwEElNNmA/exec";
+    // ===== Supabase =====
+    const CONFIG = window.PKW_CONFIG || {};
+    if (!window.supabase || !CONFIG.SUPABASE_URL || /YOUR-/.test(CONFIG.SUPABASE_URL + CONFIG.SUPABASE_ANON_KEY)) {
+      document.addEventListener('DOMContentLoaded', () =>
+        showToast(!window.supabase ? 'โหลดไลบรารี Supabase ไม่สำเร็จ' : 'ยังไม่ได้ตั้งค่า Supabase ใน config.js', 'error'));
+    }
+    const sb = window.supabase
+      ? window.supabase.createClient(CONFIG.SUPABASE_URL || 'https://invalid.supabase.co', CONFIG.SUPABASE_ANON_KEY || 'missing')
+      : null;
+    const COVER_BUCKET = 'covers';
 
     let allSubjects = [];
     let allProjects = [];
     let currentFilteredProjects = []; // เก็บโครงงานที่ผ่านการกรองแล้ว
-    let authenticatedPassword = "";
+    let isAdmin = false;
 
     // ตัวแปรสำหรับการแบ่งหน้า (Pagination)
     let currentPage = 1;
     const itemsPerPage = 9; // กำหนด 9 โครงงานต่อหน้า
 
     window.onload = function() {
+      document.getElementById('formYear').value = currentAcademicYear();
       fetchData();
+      restoreAdminSession();
     };
 
-    // โหลดข้อมูลจาก API พร้อม browser cache แบบสั้น ๆ
+    // แปลงแถวจากฐานข้อมูล (snake_case) เป็นรูปแบบที่หน้าเว็บใช้ (camelCase)
+    function mapProjectRow(r) {
+      return {
+        id: r.id,
+        title: r.title || '',
+        students: r.students || '',
+        room: r.room || '',
+        subject: r.subject || '',
+        subjectCode: r.subject_code || '',
+        year: r.year || '',
+        category: r.category || '',
+        description: r.description || '',
+        cover: r.cover || '',
+        projectUrl: r.project_url || '',
+        docUrl: r.doc_url || '',
+        videoUrl: r.video_url || '',
+        keywords: r.keywords || ''
+      };
+    }
+
+    function toProjectRow(p) {
+      return {
+        title: p.title,
+        students: p.students,
+        room: p.room || null,
+        subject: p.subject || null,
+        subject_code: p.subjectCode || null,
+        year: p.year ? String(p.year) : null,
+        category: p.category || null,
+        description: p.description || null,
+        cover: p.cover || null,
+        project_url: p.projectUrl,
+        doc_url: p.docUrl || null,
+        video_url: p.videoUrl || null,
+        keywords: p.keywords || null
+      };
+    }
+
+    async function loadFromSupabase() {
+      const [subjectsRes, projectsRes] = await Promise.all([
+        sb.from('subjects').select('id, code, name').order('code'),
+        sb.from('projects').select('*').order('created_at', { ascending: false })
+      ]);
+      if (subjectsRes.error) throw subjectsRes.error;
+      if (projectsRes.error) throw projectsRes.error;
+      return {
+        subjects: subjectsRes.data,
+        projects: projectsRes.data.map(mapProjectRow)
+      };
+    }
+
+    // โหลดข้อมูลจาก Supabase พร้อม browser cache แบบสั้น ๆ
     // ถ้ามีข้อมูลเก่า จะวาดหน้าเว็บทันที แล้วค่อยตรวจข้อมูลใหม่เบื้องหลัง
-    const BROWSER_CACHE_KEY = 'pkw_gallery_cache_v2';
+    const BROWSER_CACHE_KEY = 'pkw_gallery_cache_v3';
     const BROWSER_CACHE_TTL = 60 * 1000; // 1 นาที
 
     function applyGalleryData(data) {
       allProjects = data.projects || [];
       allSubjects = data.subjects || [];
       currentFilteredProjects = [...allProjects];
-      currentPage = 1;
-      renderProjects();
       updateSubjectDropdowns();
+      updateYearDropdown();
       renderSubjectTable();
+      filterData(); // คงตัวกรองที่ผู้ใช้เลือกไว้ แล้ววาดผลงานใหม่
     }
 
     function fetchData(options = {}) {
@@ -475,12 +564,8 @@
         }
       }
 
-      // 2) ดึงข้อมูลใหม่จาก Apps Script แล้วอัปเดต cache
-      fetch(WEB_APP_URL, { cache: 'no-store' })
-        .then(res => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.json();
-        })
+      // 2) ดึงข้อมูลใหม่จาก Supabase แล้วอัปเดต cache
+      return loadFromSupabase()
         .then(data => {
           applyGalleryData(data);
 
@@ -503,12 +588,65 @@
         });
     }
 
-    function sendApiRequest(action, data, password) {
-      return fetch(WEB_APP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: action, password: password, data: data })
-      }).then(res => res.json());
+    // แปลงข้อผิดพลาดจาก Supabase เป็นข้อความที่อ่านเข้าใจได้
+    function errorMessage(err) {
+      if (!err) return 'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ';
+      if (err.code === '42501' || /row-level security/i.test(err.message || '')) {
+        return 'ไม่มีสิทธิ์ทำรายการนี้ (บัญชีนี้ไม่ได้อยู่ในรายชื่อผู้ดูแล)';
+      }
+      return err.message || String(err);
+    }
+
+    // อัปโหลดรูปปกไปยัง Supabase Storage แล้วคืนค่า public URL
+    async function uploadCover(file) {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `${new Date().getFullYear()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await sb.storage.from(COVER_BUCKET).upload(path, file, {
+        cacheControl: '31536000',
+        contentType: file.type || 'image/jpeg',
+        upsert: false
+      });
+      if (error) throw error;
+      return sb.storage.from(COVER_BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+
+    // หา path ของไฟล์ใน bucket จาก public URL (ใช้ตอนลบผลงาน)
+    function coverPathFromUrl(url) {
+      const marker = `/storage/v1/object/public/${COVER_BUCKET}/`;
+      const i = (url || '').indexOf(marker);
+      return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length));
+    }
+
+    // ===== ความปลอดภัยในการแสดงผล =====
+    const PLACEHOLDER_IMG = 'placeholder.svg';
+    const IMG_FALLBACK = `onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}'"`;
+
+    // แปลงอักขระพิเศษก่อนใส่ลง HTML (ทั้งข้อความและค่าใน attribute)
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ยอมรับเฉพาะลิงก์ http(s) เท่านั้น (กันลิงก์ javascript: ฯลฯ)
+    function isHttpUrl(url) {
+      return /^https?:\/\//i.test(String(url || '').trim());
+    }
+    function safeUrl(url) {
+      return isHttpUrl(url) ? esc(String(url).trim()) : '';
+    }
+    // รูปภาพ: รับ http(s) และรูป base64 จากระบบเดิม ถ้าไม่ผ่านใช้รูปสำรอง
+    function safeImg(url) {
+      const u = String(url || '').trim();
+      if (isHttpUrl(u) || /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(u)) return esc(u);
+      return PLACEHOLDER_IMG;
+    }
+    // สำหรับตั้งค่า img.src ด้วย JavaScript (ไม่ต้องแปลงอักขระ แต่ยังกรองชนิดลิงก์)
+    function coverSrc(url) {
+      return safeImg(url) === PLACEHOLDER_IMG ? PLACEHOLDER_IMG : String(url).trim();
     }
 
     function showToast(message, type = 'success') {
@@ -518,7 +656,7 @@
       const icon = type === 'success' ? '✅' : '❌';
 
       toast.className = `p-3 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-medium pointer-events-auto transform transition duration-300 translate-y-2 ${bgColor}`;
-      toast.innerHTML = `<span>${icon}</span> <span class="flex-1">${message}</span>`;
+      toast.innerHTML = `<span>${icon}</span> <span class="flex-1">${esc(message)}</span>`;
 
       container.appendChild(toast);
       setTimeout(() => { toast.classList.remove('translate-y-2'); }, 10);
@@ -575,51 +713,54 @@
       const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
       const projectsToDisplay = currentFilteredProjects.slice(startIndex, endIndex);
 
+      // หมายเหตุ: ค่าที่ส่งเข้าฟังก์ชันใช้ data-* แทนการต่อสตริงใน onclick เพื่อไม่ให้ชื่อที่มี ' ทำปุ่มพัง
       grid.innerHTML = projectsToDisplay.map(p => `
         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition duration-300 flex flex-col group relative">
-          ${authenticatedPassword ? `
+          ${isAdmin ? `
             <div class="absolute top-3 right-3 z-20 flex gap-1 bg-white/90 backdrop-blur-md p-1 rounded-lg shadow-sm">
-              <button onclick="deleteProject('${p.id}')" class="text-xs text-red-600 hover:bg-red-50 p-1 rounded" title="ลบผลงาน">🗑️</button>
+              <button data-id="${esc(p.id)}" onclick="openEditProject(this.dataset.id)" class="text-xs text-blue-600 hover:bg-blue-50 p-1 rounded" title="แก้ไขผลงาน">✏️</button>
+              <button data-id="${esc(p.id)}" onclick="deleteProject(this.dataset.id)" class="text-xs text-red-600 hover:bg-red-50 p-1 rounded" title="ลบผลงาน">🗑️</button>
             </div>
           ` : ''}
 
           <div class="h-48 bg-slate-100 relative overflow-hidden">
-            <img src="${p.cover || 'https://via.placeholder.com/600x400?text=PKW+Computer'}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.src='https://via.placeholder.com/600x400?text=PKW+Project'">
+            <img src="${safeImg(p.cover)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" ${IMG_FALLBACK}>
             <span class="absolute top-3 left-3 bg-blue-600/90 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
-              ${p.category || 'ผลงาน'}
+              ${esc(p.category || 'ผลงาน')}
             </span>
           </div>
 
           <div class="p-5 flex-grow flex flex-col justify-between">
             <div>
               <h3 class="font-bold text-lg text-slate-900 mb-2 line-clamp-2 hover:text-blue-600 transition">
-                ${p.title}
+                ${esc(p.title)}
               </h3>
               <div class="space-y-1.5 text-xs text-slate-600 mb-4">
-                <div class="flex items-start gap-1.5 cursor-pointer hover:text-blue-600" onclick="filterByStudent('${p.students}')">
+                <div class="flex items-start gap-1.5 cursor-pointer hover:text-blue-600" data-students="${esc(p.students)}" onclick="filterByStudent(this.dataset.students)">
                   <span class="text-sm">👨‍🎓</span>
-                  <span class="font-medium line-clamp-1"><strong class="text-slate-800">นักเรียน:</strong> ${p.students}</span>
+                  <span class="font-medium line-clamp-1"><strong class="text-slate-800">นักเรียน:</strong> ${esc(p.students)}</span>
                 </div>
                 <div class="flex items-center gap-3">
-                  <span class="flex items-center gap-1"><span>🏫</span> ${p.room || '-'}</span>
-                  <span class="flex items-center gap-1"><span>📅</span> ปี ${p.year || '-'}</span>
+                  <span class="flex items-center gap-1"><span>🏫</span> ${esc(p.room || '-')}</span>
+                  <span class="flex items-center gap-1"><span>📅</span> ปี ${esc(p.year || '-')}</span>
                 </div>
                 <div class="flex items-center gap-1">
-                  <span>📚</span> <span class="line-clamp-1 font-semibold text-blue-700">${p.subject || '-'}</span>
+                  <span>📚</span> <span class="line-clamp-1 font-semibold text-blue-700">${esc(p.subject || '-')}</span>
                 </div>
               </div>
               <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4">
-                ${p.description || 'ไม่มีคำอธิบายเพิ่มเติม'}
+                ${esc(p.description || 'ไม่มีคำอธิบายเพิ่มเติม')}
               </p>
             </div>
 
             <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-              <button onclick="openDetailModal('${p.id}')" class="text-xs font-bold text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition flex-1 text-center">
+              <button data-id="${esc(p.id)}" onclick="openDetailModal(this.dataset.id)" class="text-xs font-bold text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition flex-1 text-center">
                 ดูรายละเอียด
               </button>
-              <a href="${p.projectUrl}" target="_blank" class="text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition shadow-sm flex items-center justify-center gap-1 flex-1">
+              ${safeUrl(p.projectUrl) ? `
+              <a href="${safeUrl(p.projectUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition shadow-sm flex items-center justify-center gap-1 flex-1">
                 <span>🔗</span> <span>เปิดผลงาน</span>
-              </a>
+              </a>` : ''}
             </div>
           </div>
         </div>
@@ -705,17 +846,54 @@
       const filterSelect = document.getElementById('filterSubjectSelect');
       const formSelect = document.getElementById('formSubject');
 
+      // จำค่าที่เลือกไว้ เพื่อไม่ให้หายเมื่อข้อมูลรีเฟรช
+      const prevFilter = filterSelect.value;
+      const prevForm = formSelect ? formSelect.value : '';
+
       let filterHTML = '<option value="">ทุกรายวิชา</option>';
       let formHTML = '<option value="">-- เลือกรายวิชา --</option>';
 
       allSubjects.forEach(s => {
-        const str = `${s.code} - ${s.name}`;
+        const str = esc(`${s.code} - ${s.name}`);
         filterHTML += `<option value="${str}">${str}</option>`;
         formHTML += `<option value="${str}">${str}</option>`;
       });
 
       filterSelect.innerHTML = filterHTML;
-      if (formSelect) formSelect.innerHTML = formHTML;
+      filterSelect.value = prevFilter;
+      if (formSelect) {
+        formSelect.innerHTML = formHTML;
+        setSelectValue(formSelect, prevForm);
+      }
+    }
+
+    // ตั้งค่า select ถ้าไม่มีตัวเลือกนั้น (เช่นวิชาที่ถูกลบไปแล้ว) ให้เพิ่มตัวเลือกชั่วคราว
+    function setSelectValue(select, value) {
+      if (value && ![...select.options].some(o => o.value === value)) {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = value + ' (ไม่อยู่ในรายวิชาปัจจุบัน)';
+        select.appendChild(opt);
+      }
+      select.value = value || '';
+    }
+
+    // ปีการศึกษาปัจจุบัน (พ.ศ.) ปีการศึกษาไทยเริ่มเดือนพฤษภาคม
+    function currentAcademicYear() {
+      const now = new Date();
+      const be = now.getFullYear() + 543;
+      return String(now.getMonth() < 4 ? be - 1 : be);
+    }
+
+    // สร้างตัวเลือกปีการศึกษาจากข้อมูลจริง (ใหม่ไปเก่า)
+    function updateYearDropdown() {
+      const select = document.getElementById('filterYearSelect');
+      const prev = select.value;
+      const years = [...new Set(allProjects.map(p => String(p.year || '').trim()).filter(Boolean))]
+        .sort((a, b) => b.localeCompare(a, 'th', { numeric: true }));
+      select.innerHTML = '<option value="">ทุกปีการศึกษา</option>' +
+        years.map(y => `<option value="${esc(y)}">${esc(y)}</option>`).join('');
+      select.value = years.includes(prev) ? prev : '';
     }
 
     function renderSubjectTable() {
@@ -729,13 +907,13 @@
 
       tbody.innerHTML = allSubjects.map(s => `
         <tr class="hover:bg-slate-50 transition">
-          <td class="p-3 font-bold text-blue-700">${s.code}</td>
-          <td class="p-3 font-medium text-slate-800">${s.name}</td>
+          <td class="p-3 font-bold text-blue-700">${esc(s.code)}</td>
+          <td class="p-3 font-medium text-slate-800">${esc(s.name)}</td>
           <td class="p-3 text-right">
-            <button onclick="editSubject('${s.id}')" class="text-blue-600 hover:text-blue-800 font-semibold px-2 py-1 rounded hover:bg-blue-50 mr-1">
+            <button data-id="${esc(s.id)}" onclick="editSubject(this.dataset.id)" class="text-blue-600 hover:text-blue-800 font-semibold px-2 py-1 rounded hover:bg-blue-50 mr-1">
               ✏️ แก้ไข
             </button>
-            <button onclick="deleteSubject('${s.id}')" class="text-red-600 hover:text-red-800 font-semibold px-2 py-1 rounded hover:bg-red-50">
+            <button data-id="${esc(s.id)}" onclick="deleteSubject(this.dataset.id)" class="text-red-600 hover:text-red-800 font-semibold px-2 py-1 rounded hover:bg-red-50">
               🗑️ ลบ
             </button>
           </td>
@@ -757,23 +935,22 @@
       saveBtn.disabled = true;
       saveBtn.textContent = 'กำลังบันทึก...';
 
-      const subjectData = {
-        id: editId ? editId : Date.now(),
-        code: code,
-        name: name
-      };
+      const subjectData = { code: code, name: name };
+      const query = editId
+        ? sb.from('subjects').update(subjectData).eq('id', editId).select()
+        : sb.from('subjects').insert(subjectData).select();
 
-      sendApiRequest('saveSubject', subjectData, authenticatedPassword)
-        .then(res => {
-          saveBtn.disabled = false;
-          if (res.success) {
-            showToast(res.message, 'success');
-            resetSubjectForm();
-            fetchData({ forceRefresh: true });
-          } else {
-            showToast(res.message, 'error');
-          }
-        });
+      query.then(({ data, error }) => {
+        saveBtn.disabled = false;
+        if (error || !data || !data.length) {
+          saveBtn.textContent = editId ? '💾 บันทึกการแก้ไข' : '➕ เพิ่มวิชา';
+          showToast(errorMessage(error || { code: '42501' }), 'error');
+          return;
+        }
+        showToast(editId ? 'แก้ไขรายวิชาเรียบร้อยแล้ว' : 'เพิ่มรายวิชาเรียบร้อยแล้ว', 'success');
+        resetSubjectForm();
+        fetchData({ forceRefresh: true });
+      });
     }
 
     function editSubject(id) {
@@ -805,29 +982,34 @@
       if (!s) return;
 
       showConfirm('ยืนยันการลบรายวิชา', `คุณต้องการลบวิชา "${s.code} - ${s.name}" ใช่หรือไม่?`, '🗑️', () => {
-        sendApiRequest('deleteSubject', { id: id }, authenticatedPassword)
-          .then(res => {
-            if (res.success) {
-              showToast(res.message, 'success');
-              fetchData({ forceRefresh: true });
-            } else {
-              showToast(res.message, 'error');
+        sb.from('subjects').delete().eq('id', id).select()
+          .then(({ data, error }) => {
+            if (error || !data || !data.length) {
+              showToast(errorMessage(error || { code: '42501' }), 'error');
+              return;
             }
+            showToast('ลบรายวิชาเรียบร้อยแล้ว', 'success');
+            fetchData({ forceRefresh: true });
           });
       });
     }
 
     function deleteProject(id) {
-      showConfirm('ยืนยันการลบผลงาน', 'คุณต้องการลบผลงานนี้ใช่หรือไม่?', '🗑️', () => {
-        sendApiRequest('deleteProject', { id: id }, authenticatedPassword)
-          .then(res => {
-            if (res.success) {
-              showToast(res.message, 'success');
-              fetchData({ forceRefresh: true });
-            } else {
-              showToast(res.message, 'error');
-            }
-          });
+      const p = allProjects.find(x => String(x.id) === String(id));
+      showConfirm('ยืนยันการลบผลงาน', 'คุณต้องการลบผลงานนี้ใช่หรือไม่?', '🗑️', async () => {
+        const { data, error } = await sb.from('projects').delete().eq('id', id).select();
+        if (error || !data || !data.length) {
+          showToast(errorMessage(error || { code: '42501' }), 'error');
+          return;
+        }
+        // ลบรูปปกใน Storage ด้วย (ถ้าเป็นไฟล์ที่อัปโหลดไว้ใน bucket)
+        const coverPath = p && coverPathFromUrl(p.cover);
+        if (coverPath) {
+          const { error: rmErr } = await sb.storage.from(COVER_BUCKET).remove([coverPath]);
+          if (rmErr) console.warn('ลบรูปปกไม่สำเร็จ:', rmErr);
+        }
+        showToast('ลบผลงานเรียบร้อยแล้ว', 'success');
+        fetchData({ forceRefresh: true });
       });
     }
 
@@ -901,34 +1083,34 @@
 
       document.getElementById('modalDetailContent').innerHTML = `
         <div class="mb-4">
-          <span class="inline-block bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full mb-2">${p.category || 'ผลงาน'}</span>
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">${p.title}</h2>
+          <span class="inline-block bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full mb-2">${esc(p.category || 'ผลงาน')}</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">${esc(p.title)}</h2>
         </div>
         <div class="mb-4 rounded-xl overflow-hidden bg-slate-100 max-h-64 flex items-center justify-center">
-          <img src="${p.cover || 'https://via.placeholder.com/600x400?text=PKW+Computer'}" alt="${p.title}" class="w-full object-cover">
+          <img src="${safeImg(p.cover)}" alt="${esc(p.title)}" class="w-full object-cover" ${IMG_FALLBACK}>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm bg-slate-50 p-3.5 rounded-xl mb-4 border border-slate-200/60">
-          <div><strong>👨‍🎓 นักเรียน:</strong> ${p.students}</div>
-          <div><strong>🏫 ห้องเรียน:</strong> ${p.room}</div>
-          <div><strong>📚 รายวิชา:</strong> <span class="text-blue-700 font-semibold">${p.subject}</span></div>
-          <div><strong>📅 ปีการศึกษา:</strong> ${p.year}</div>
+          <div><strong>👨‍🎓 นักเรียน:</strong> ${esc(p.students)}</div>
+          <div><strong>🏫 ห้องเรียน:</strong> ${esc(p.room || '-')}</div>
+          <div><strong>📚 รายวิชา:</strong> <span class="text-blue-700 font-semibold">${esc(p.subject || '-')}</span></div>
+          <div><strong>📅 ปีการศึกษา:</strong> ${esc(p.year || '-')}</div>
         </div>
         <div class="mb-4">
           <h4 class="font-bold text-slate-800 text-sm mb-1">คำอธิบายผลงาน:</h4>
-          <p class="text-sm text-slate-600 leading-relaxed">${p.description || 'ไม่มีคำอธิบายเพิ่มเติม'}</p>
+          <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">${esc(p.description || 'ไม่มีคำอธิบายเพิ่มเติม')}</p>
         </div>
         ${p.keywords ? `
           <div class="mb-4">
             <h4 class="font-bold text-slate-800 text-xs mb-1">คำสำคัญ (Keywords):</h4>
             <div class="flex flex-wrap gap-1">
-              ${p.keywords.split(',').map(k => `<span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded">${k.trim()}</span>`).join('')}
+              ${p.keywords.split(',').map(k => k.trim()).filter(Boolean).map(k => `<span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded">${esc(k)}</span>`).join('')}
             </div>
           </div>
         ` : ''}
         <div class="flex flex-wrap gap-2 pt-3 border-t">
-          <a href="${p.projectUrl}" target="_blank" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl text-center transition">🔗 เปิดผลงานหลัก</a>
-          ${p.docUrl ? `<a href="${p.docUrl}" target="_blank" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl transition">📄 เอกสาร</a>` : ''}
-          ${p.videoUrl ? `<a href="${p.videoUrl}" target="_blank" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl transition">🎬 คลิปวิดีโอ</a>` : ''}
+          ${safeUrl(p.projectUrl) ? `<a href="${safeUrl(p.projectUrl)}" target="_blank" rel="noopener noreferrer" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl text-center transition">🔗 เปิดผลงานหลัก</a>` : ''}
+          ${safeUrl(p.docUrl) ? `<a href="${safeUrl(p.docUrl)}" target="_blank" rel="noopener noreferrer" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl transition">📄 เอกสาร</a>` : ''}
+          ${safeUrl(p.videoUrl) ? `<a href="${safeUrl(p.videoUrl)}" target="_blank" rel="noopener noreferrer" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl transition">🎬 คลิปวิดีโอ</a>` : ''}
         </div>
       `;
       document.getElementById('detailModal').classList.remove('hidden');
@@ -938,49 +1120,136 @@
     function closeModal(modalId) { document.getElementById(modalId).classList.add('hidden'); }
 
     function switchAdminTab(tabName) {
-      document.getElementById('tabAddProject').classList.add('hidden');
-      document.getElementById('tabManageSubjects').classList.add('hidden');
-      document.getElementById('tabAddProjectBtn').classList.remove('active');
-      document.getElementById('tabManageSubjectsBtn').classList.remove('active');
+      const tabs = { addProject: 'tabAddProject', manageSubjects: 'tabManageSubjects', import: 'tabImport' };
+      Object.entries(tabs).forEach(([name, id]) => {
+        document.getElementById(id).classList.toggle('hidden', name !== tabName);
+        document.getElementById(id + 'Btn').classList.toggle('active', name === tabName);
+      });
+    }
 
-      if (tabName === 'addProject') {
-        document.getElementById('tabAddProject').classList.remove('hidden');
-        document.getElementById('tabAddProjectBtn').classList.add('active');
-      } else if (tabName === 'manageSubjects') {
-        document.getElementById('tabManageSubjects').classList.remove('hidden');
-        document.getElementById('tabManageSubjectsBtn').classList.add('active');
+    function showAdminPortal(show) {
+      isAdmin = show;
+      document.getElementById('adminLoginStep').classList.toggle('hidden', show);
+      document.getElementById('adminPortalStep').classList.toggle('hidden', !show);
+      renderProjects();
+    }
+
+    // ตรวจว่าผู้ใช้ที่ล็อกอินอยู่เป็นผู้ดูแลหรือไม่ (ตาราง admins ใน Supabase)
+    async function checkIsAdmin() {
+      const { data, error } = await sb.rpc('is_admin');
+      if (error) throw error;
+      return data === true;
+    }
+
+    // ถ้าเคยล็อกอินไว้ (session ยังไม่หมดอายุ) ให้เข้าโหมดครูอัตโนมัติ
+    async function restoreAdminSession() {
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data.session && await checkIsAdmin()) showAdminPortal(true);
+      } catch (e) {
+        console.warn('restoreAdminSession:', e);
       }
     }
 
-    function verifyAdminLogin() {
+    async function verifyAdminLogin() {
+      const email = document.getElementById('adminEmail').value.trim();
       const pass = document.getElementById('adminPassword').value;
-      if (!pass) {
-        showToast('กรุณากรอกรหัสผ่านครู', 'error');
+      if (!email || !pass) {
+        showToast('กรุณากรอกอีเมลและรหัสผ่านครู', 'error');
         return;
       }
 
-      sendApiRequest('verifyAdmin', {}, pass)
-        .then(res => {
-          if (res.success) {
-            authenticatedPassword = pass;
-            document.getElementById('adminLoginStep').classList.add('hidden');
-            document.getElementById('adminPortalStep').classList.remove('hidden');
-            showToast('เข้าสู่ระบบสำเร็จ', 'success');
-            renderProjects();
-          } else {
-            showToast('รหัสผ่านไม่ถูกต้อง', 'error');
-          }
-        });
+      const loginBtn = document.getElementById('loginBtn');
+      loginBtn.disabled = true;
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email: email, password: pass });
+        if (error) {
+          showToast('อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'error');
+          return;
+        }
+        if (!(await checkIsAdmin())) {
+          await sb.auth.signOut();
+          showToast('บัญชีนี้ไม่มีสิทธิ์ผู้ดูแลระบบ', 'error');
+          return;
+        }
+        document.getElementById('adminPassword').value = '';
+        showAdminPortal(true);
+        showToast('เข้าสู่ระบบสำเร็จ', 'success');
+      } catch (e) {
+        showToast(errorMessage(e), 'error');
+      } finally {
+        loginBtn.disabled = false;
+      }
     }
 
-    function logoutAdmin() {
-      authenticatedPassword = "";
+    async function logoutAdmin() {
+      await sb.auth.signOut();
       document.getElementById('adminPassword').value = "";
-      document.getElementById('adminPortalStep').classList.add('hidden');
-      document.getElementById('adminLoginStep').classList.remove('hidden');
+      resetProjectForm();
+      showAdminPortal(false);
       closeModal('adminModal');
       showToast('ออกจากระบบเรียบร้อยแล้ว', 'success');
-      renderProjects();
+    }
+
+    // นำเข้าข้อมูลจาก Google Apps Script เดิม (ใช้ครั้งเดียวตอนย้ายระบบ)
+    async function importLegacyData() {
+      const btn = document.getElementById('importBtn');
+      const logEl = document.getElementById('importLog');
+      const log = (msg) => { logEl.classList.remove('hidden'); logEl.textContent += msg + '\n'; logEl.scrollTop = logEl.scrollHeight; };
+      logEl.textContent = '';
+
+      if (!CONFIG.LEGACY_WEB_APP_URL) {
+        showToast('ไม่ได้ตั้งค่า LEGACY_WEB_APP_URL ใน config.js', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        log('กำลังดึงข้อมูลจาก Google Sheets เดิม...');
+        const res = await fetch(CONFIG.LEGACY_WEB_APP_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const legacy = await res.json();
+        const oldSubjects = legacy.subjects || [];
+        const oldProjects = legacy.projects || [];
+        log(`พบรายวิชา ${oldSubjects.length} รายการ, ผลงาน ${oldProjects.length} รายการ`);
+
+        const current = await loadFromSupabase();
+
+        // รายวิชา: ข้ามรหัสวิชาที่มีอยู่แล้ว
+        const existingCodes = new Set(current.subjects.map(s => String(s.code).trim()));
+        const newSubjects = oldSubjects
+          .filter(s => s.code && !existingCodes.has(String(s.code).trim()))
+          .map(s => ({ code: String(s.code).trim(), name: String(s.name || '').trim() }));
+        if (newSubjects.length) {
+          const { error } = await sb.from('subjects').insert(newSubjects);
+          if (error) throw error;
+        }
+        log(`✔ เพิ่มรายวิชาใหม่ ${newSubjects.length} รายการ (ข้าม ${oldSubjects.length - newSubjects.length})`);
+
+        // ผลงาน: ข้ามรายการที่ชื่อ + ลิงก์ผลงานซ้ำ, เก็บลำดับเดิมโดยเพิ่มจากเก่าไปใหม่
+        const key = p => `${String(p.title).trim()}|${String(p.projectUrl || '').trim()}`;
+        const existingKeys = new Set(current.projects.map(key));
+        const newProjects = oldProjects.filter(p => p.title && !existingKeys.has(key(p)));
+        const baseTime = Date.now() - newProjects.length * 1000;
+        const rows = newProjects.slice().reverse().map((p, i) => ({
+          ...toProjectRow({ ...p, projectUrl: p.projectUrl || '-', students: p.students || '-' }),
+          created_at: new Date(baseTime + i * 1000).toISOString()
+        }));
+        for (let i = 0; i < rows.length; i += 100) {
+          const { error } = await sb.from('projects').insert(rows.slice(i, i + 100));
+          if (error) throw error;
+          log(`  บันทึกผลงาน ${Math.min(i + 100, rows.length)}/${rows.length}`);
+        }
+        log(`✔ เพิ่มผลงานใหม่ ${rows.length} รายการ (ข้าม ${oldProjects.length - rows.length})`);
+        log('เสร็จสิ้น');
+        showToast('นำเข้าข้อมูลเรียบร้อยแล้ว', 'success');
+        fetchData({ forceRefresh: true });
+      } catch (e) {
+        log('✘ ผิดพลาด: ' + errorMessage(e));
+        showToast('นำเข้าข้อมูลไม่สำเร็จ: ' + errorMessage(e), 'error');
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function previewCoverImage(event) {
@@ -996,26 +1265,113 @@
         }
         reader.readAsDataURL(file);
       } else {
-        previewContainer.classList.add('hidden');
+        // ไม่ได้เลือกไฟล์ใหม่: ถ้ากำลังแก้ไข ให้แสดงรูปปกเดิม
+        const editing = getEditingProject();
+        if (editing && editing.cover) showCoverPreview(coverSrc(editing.cover), 'รูปปกปัจจุบัน');
+        else previewContainer.classList.add('hidden');
       }
+    }
+
+    function showCoverPreview(src, label) {
+      document.getElementById('coverPreviewImg').src = src;
+      document.getElementById('coverPreviewLabel').textContent = label;
+      document.getElementById('coverPreviewContainer').classList.remove('hidden');
+    }
+
+    function getEditingProject() {
+      const id = document.getElementById('editProjectId').value;
+      return id ? allProjects.find(x => String(x.id) === String(id)) : null;
+    }
+
+    function submitLabel() {
+      return document.getElementById('editProjectId').value ? '💾 บันทึกการแก้ไข' : '💾 บันทึกและเผยแพร่';
+    }
+
+    // เปิดฟอร์มผลงานในโหมดแก้ไข พร้อมข้อมูลเดิม
+    function openEditProject(id) {
+      const p = allProjects.find(x => String(x.id) === String(id));
+      if (!p) return;
+
+      resetProjectForm();
+      document.getElementById('editProjectId').value = p.id;
+      document.getElementById('formTitle').value = p.title;
+      document.getElementById('formStudents').value = p.students;
+      document.getElementById('formRoom').value = p.room;
+      setSelectValue(document.getElementById('formSubject'), p.subject);
+      document.getElementById('formYear').value = p.year;
+      setSelectValue(document.getElementById('formCategory'), p.category);
+      document.getElementById('formDescription').value = p.description;
+      document.getElementById('formProjectUrl').value = isHttpUrl(p.projectUrl) ? p.projectUrl : '';
+      document.getElementById('formDocUrl').value = p.docUrl;
+      document.getElementById('formVideoUrl').value = p.videoUrl;
+      document.getElementById('formKeywords').value = p.keywords;
+      if (p.cover) showCoverPreview(coverSrc(p.cover), 'รูปปกปัจจุบัน (เลือกไฟล์ใหม่เพื่อเปลี่ยน)');
+
+      document.getElementById('editProjectTitle').textContent = p.title;
+      document.getElementById('editProjectBanner').classList.remove('hidden');
+      document.getElementById('tabAddProjectBtn').textContent = '✏️ แก้ไขผลงานนักเรียน';
+      document.getElementById('submitBtn').textContent = submitLabel();
+
+      switchAdminTab('addProject');
+      openAdminModal();
+    }
+
+    // กลับสู่โหมดเพิ่มผลงานใหม่ (ฟอร์มว่าง)
+    function resetProjectForm() {
+      document.getElementById('addProjectForm').reset();
+      document.getElementById('editProjectId').value = '';
+      document.getElementById('formYear').value = currentAcademicYear();
+      document.getElementById('coverPreviewContainer').classList.add('hidden');
+      document.getElementById('editProjectBanner').classList.add('hidden');
+      document.getElementById('tabAddProjectBtn').textContent = '➕ เพิ่มผลงานนักเรียน';
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = false;
+      btn.textContent = submitLabel();
     }
 
     async function handleFormSubmit(e) {
       e.preventDefault();
       const btn = document.getElementById('submitBtn');
+      const editing = getEditingProject();
+      const editId = document.getElementById('editProjectId').value;
+
+      if (editId && !editing) {
+        showToast('ไม่พบผลงานที่กำลังแก้ไข (อาจถูกลบไปแล้ว)', 'error');
+        resetProjectForm();
+        return;
+      }
+
+      // ตรวจลิงก์: ต้องเป็น http(s) เท่านั้น
+      const urlFields = [
+        ['formProjectUrl', 'ลิงก์ผลงานจริง', true],
+        ['formDocUrl', 'ลิงก์เอกสาร', false],
+        ['formVideoUrl', 'ลิงก์วิดีโอ', false]
+      ];
+      for (const [fieldId, label, required] of urlFields) {
+        const v = document.getElementById(fieldId).value.trim();
+        if ((v || required) && !isHttpUrl(v)) {
+          showToast(`${label} ต้องขึ้นต้นด้วย http:// หรือ https://`, 'error');
+          document.getElementById(fieldId).focus();
+          return;
+        }
+      }
+
       btn.disabled = true;
       btn.textContent = 'กำลังบันทึกข้อมูล...';
 
       const fileInput = document.getElementById('formCoverFile');
-      let coverBase64 = '';
+      const oldCover = editing ? editing.cover : '';
+      let coverUrl = oldCover;
+      let uploadedNew = false;
 
       if (fileInput.files && fileInput.files[0]) {
         try {
-          coverBase64 = await convertFileToBase64(fileInput.files[0]);
+          coverUrl = await uploadCover(fileInput.files[0]);
+          uploadedNew = true;
         } catch (error) {
-          showToast('ไม่สามารถอ่านไฟล์รูปภาพได้', 'error');
+          showToast('อัปโหลดรูปปกไม่สำเร็จ: ' + errorMessage(error), 'error');
           btn.disabled = false;
-          btn.textContent = '💾 บันทึกและเผยแพร่';
+          btn.textContent = submitLabel();
           return;
         }
       }
@@ -1024,44 +1380,48 @@
       const subjectCode = subjectVal ? subjectVal.split('-')[0].trim() : '';
 
       const formData = {
-        title: document.getElementById('formTitle').value,
-        students: document.getElementById('formStudents').value,
-        room: document.getElementById('formRoom').value,
+        title: document.getElementById('formTitle').value.trim(),
+        students: document.getElementById('formStudents').value.trim(),
+        room: document.getElementById('formRoom').value.trim(),
         subject: subjectVal,
         subjectCode: subjectCode,
-        year: document.getElementById('formYear').value,
+        year: document.getElementById('formYear').value.trim(),
         category: document.getElementById('formCategory').value,
-        description: document.getElementById('formDescription').value,
-        cover: coverBase64,
-        projectUrl: document.getElementById('formProjectUrl').value,
-        docUrl: document.getElementById('formDocUrl').value,
-        videoUrl: document.getElementById('formVideoUrl').value,
-        keywords: document.getElementById('formKeywords').value
+        description: document.getElementById('formDescription').value.trim(),
+        cover: coverUrl,
+        projectUrl: document.getElementById('formProjectUrl').value.trim(),
+        docUrl: document.getElementById('formDocUrl').value.trim(),
+        videoUrl: document.getElementById('formVideoUrl').value.trim(),
+        keywords: document.getElementById('formKeywords').value.trim()
       };
 
-      sendApiRequest('saveProject', formData, authenticatedPassword)
-        .then(res => {
-          btn.disabled = false;
-          btn.textContent = '💾 บันทึกและเผยแพร่';
-          if (res.success) {
-            showToast(res.message, 'success');
-            document.getElementById('addProjectForm').reset();
-            document.getElementById('coverPreviewContainer').classList.add('hidden');
-            closeModal('adminModal');
-            fetchData({ forceRefresh: true });
-          } else {
-            showToast('เกิดข้อผิดพลาด: ' + res.message, 'error');
-          }
-        });
-    }
+      const row = toProjectRow(formData);
+      const { data, error } = editId
+        ? await sb.from('projects').update(row).eq('id', editId).select()
+        : await sb.from('projects').insert(row).select();
 
-    function convertFileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = error => reject(error);
-        reader.readAsDataURL(file);
-      });
+      btn.disabled = false;
+      btn.textContent = submitLabel();
+      if (error || !data || !data.length) {
+        // ลบรูปที่เพิ่งอัปโหลดทิ้ง เพื่อไม่ให้มีไฟล์ค้างใน Storage
+        const newPath = uploadedNew && coverPathFromUrl(coverUrl);
+        if (newPath) sb.storage.from(COVER_BUCKET).remove([newPath]);
+        showToast('เกิดข้อผิดพลาด: ' + errorMessage(error || { code: '42501' }), 'error');
+        return;
+      }
+
+      // เปลี่ยนรูปปกแล้ว: ลบรูปเดิมใน Storage
+      if (uploadedNew && oldCover) {
+        const oldPath = coverPathFromUrl(oldCover);
+        if (oldPath) sb.storage.from(COVER_BUCKET).remove([oldPath]).then(({ error: rmErr }) => {
+          if (rmErr) console.warn('ลบรูปปกเดิมไม่สำเร็จ:', rmErr);
+        });
+      }
+
+      showToast(editId ? 'บันทึกการแก้ไขเรียบร้อยแล้ว' : 'บันทึกและเผยแพร่ผลงานเรียบร้อยแล้ว', 'success');
+      resetProjectForm();
+      closeModal('adminModal');
+      fetchData({ forceRefresh: true });
     }
   </script>
 </body>
