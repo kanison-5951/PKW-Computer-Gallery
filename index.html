@@ -464,7 +464,7 @@
         showToast(!window.supabase ? 'โหลดไลบรารี Supabase ไม่สำเร็จ' : 'ยังไม่ได้ตั้งค่า Supabase ใน config.js', 'error'));
     }
     const sb = window.supabase
-      ? window.supabase.createClient(CONFIG.SUPABASE_URL || 'https://invalid.supabase.co', CONFIG.SUPABASE_ANON_KEY || 'missing')
+      ? window.supabase.createClient((CONFIG.SUPABASE_URL || 'https://invalid.supabase.co').trim().replace(/\/+$/, ''), CONFIG.SUPABASE_ANON_KEY || 'missing')
       : null;
     const COVER_BUCKET = 'covers';
 
@@ -591,10 +591,16 @@
     // แปลงข้อผิดพลาดจาก Supabase เป็นข้อความที่อ่านเข้าใจได้
     function errorMessage(err) {
       if (!err) return 'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ';
-      if (err.code === '42501' || /row-level security/i.test(err.message || '')) {
-        return 'ไม่มีสิทธิ์ทำรายการนี้ (บัญชีนี้ไม่ได้อยู่ในรายชื่อผู้ดูแล)';
+      const msg = err.message || String(err);
+      // ตารางยังไม่ได้ให้สิทธิ์แก่ API (ต้องรัน GRANT ใน supabase/schema.sql)
+      if (/permission denied for (table|schema|sequence|function)/i.test(msg)) {
+        return `ฐานข้อมูลยังไม่ได้ให้สิทธิ์แก่ API — รัน supabase/schema.sql อีกครั้งใน SQL Editor (${msg})`;
       }
-      return err.message || String(err);
+      // ติด RLS: บัญชีไม่อยู่ในตาราง admins หรือหมดอายุการล็อกอิน
+      if (err.rls || /row-level security/i.test(msg)) {
+        return 'ไม่มีสิทธิ์ทำรายการนี้ (บัญชีนี้ไม่ได้อยู่ในรายชื่อผู้ดูแล หรือการล็อกอินหมดอายุ)';
+      }
+      return msg;
     }
 
     // อัปโหลดรูปปกไปยัง Supabase Storage แล้วคืนค่า public URL
@@ -944,7 +950,7 @@
         saveBtn.disabled = false;
         if (error || !data || !data.length) {
           saveBtn.textContent = editId ? '💾 บันทึกการแก้ไข' : '➕ เพิ่มวิชา';
-          showToast(errorMessage(error || { code: '42501' }), 'error');
+          showToast(errorMessage(error || { rls: true }), 'error');
           return;
         }
         showToast(editId ? 'แก้ไขรายวิชาเรียบร้อยแล้ว' : 'เพิ่มรายวิชาเรียบร้อยแล้ว', 'success');
@@ -985,7 +991,7 @@
         sb.from('subjects').delete().eq('id', id).select()
           .then(({ data, error }) => {
             if (error || !data || !data.length) {
-              showToast(errorMessage(error || { code: '42501' }), 'error');
+              showToast(errorMessage(error || { rls: true }), 'error');
               return;
             }
             showToast('ลบรายวิชาเรียบร้อยแล้ว', 'success');
@@ -999,7 +1005,7 @@
       showConfirm('ยืนยันการลบผลงาน', 'คุณต้องการลบผลงานนี้ใช่หรือไม่?', '🗑️', async () => {
         const { data, error } = await sb.from('projects').delete().eq('id', id).select();
         if (error || !data || !data.length) {
-          showToast(errorMessage(error || { code: '42501' }), 'error');
+          showToast(errorMessage(error || { rls: true }), 'error');
           return;
         }
         // ลบรูปปกใน Storage ด้วย (ถ้าเป็นไฟล์ที่อัปโหลดไว้ใน bucket)
@@ -1406,7 +1412,7 @@
         // ลบรูปที่เพิ่งอัปโหลดทิ้ง เพื่อไม่ให้มีไฟล์ค้างใน Storage
         const newPath = uploadedNew && coverPathFromUrl(coverUrl);
         if (newPath) sb.storage.from(COVER_BUCKET).remove([newPath]);
-        showToast('เกิดข้อผิดพลาด: ' + errorMessage(error || { code: '42501' }), 'error');
+        showToast('เกิดข้อผิดพลาด: ' + errorMessage(error || { rls: true }), 'error');
         return;
       }
 
